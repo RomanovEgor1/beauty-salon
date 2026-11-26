@@ -162,6 +162,7 @@ if (
     ".price-section > .button",
     ".next-service",
     ".works-grid figure",
+    ".salon-gallery figure",
     ".site-footer > *"
   ];
 
@@ -244,7 +245,8 @@ if (
 const carouselLists = [
   { element: document.querySelector(".service-cards"), label: "services-title" },
   { element: document.querySelector(".review-grid"), label: "reviews-title" },
-  { element: document.querySelector(".works-grid"), label: "works-gallery-title" }
+  { element: document.querySelector(".works-grid"), label: "works-gallery-title" },
+  { element: document.querySelector(".salon-gallery"), label: "salon-title" }
 ].filter((item) => item.element);
 const narrowQuery = window.matchMedia("(max-width: 580px)");
 
