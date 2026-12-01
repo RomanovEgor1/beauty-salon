@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://romanovegor1.github.io/beauty-salon/sitemap.xml
+Sitemap: https://kopeyskbeauty.ru/sitemap.xml
