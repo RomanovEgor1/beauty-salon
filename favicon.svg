@@ -1,9 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#e8e1d1"/>
-  <g stroke="#884c51" stroke-width="3.4" stroke-linecap="round">
-    <path d="M32 11v42"/>
-    <path d="M14.5 21.5l35 21"/>
-    <path d="M49.5 21.5l-35 21"/>
+  <defs>
+    <radialGradient id="fav-bg" cx="30%" cy="24%" r="85%">
+      <stop offset="0" stop-color="#125046"/>
+      <stop offset=".6" stop-color="#0a2a24"/>
+      <stop offset="1" stop-color="#061d19"/>
+    </radialGradient>
+    <radialGradient id="fav-seal" cx="32%" cy="26%" r="82%">
+      <stop offset="0" stop-color="#d65a60"/>
+      <stop offset=".56" stop-color="#9b2733"/>
+      <stop offset="1" stop-color="#671622"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#fav-bg)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="12.5" fill="none" stroke="#e2bb75" stroke-opacity=".6" stroke-width="1.5"/>
+  <circle cx="32" cy="32" r="22.5" fill="url(#fav-seal)" stroke="#f6d998" stroke-opacity=".85" stroke-width="1.8"/>
+  <g transform="translate(18.8 18.8) scale(1.1)" fill="none" stroke="#f8e3b4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2v20M2.2 7.2l19.6 9.6M21.8 7.2 2.2 16.8"/>
+    <path d="M9.7 4.1 12 6.1l2.3-2M9.7 19.9 12 17.9l2.3 2M5.1 4.9l.7 3.9-2.9 2.4M18.9 19.1l-.7-3.9 2.9-2.4M18.9 4.9l-.7 3.9 2.9 2.4M5.1 19.1l.7-3.9-2.9-2.4"/>
+    <circle cx="12" cy="12" r="1.4" fill="#f8e3b4" stroke="none"/>
   </g>
-  <circle cx="32" cy="32" r="5.5" fill="#27251f"/>
 </svg>

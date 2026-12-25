@@ -163,7 +163,7 @@ if (
     ".next-service",
     ".works-grid figure",
     ".salon-gallery figure",
-    ".site-footer > *"
+    ".site-footer > *:not(.copyright)"
   ];
 
   const seen = new Set();
@@ -188,18 +188,13 @@ if (
 
   const revealAnimations = new WeakMap();
 
-  const hideForReveal = (element) => {
-    element.style.opacity = "0";
-    element.style.transform = "translateY(22px)";
-    element.style.willChange = "opacity, transform";
-  };
-
   const revealObserver = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         const element = entry.target;
 
         if (entry.isIntersecting && entry.intersectionRatio >= 0.12) {
+          revealObserver.unobserve(element);
           const previous = revealAnimations.get(element);
           if (previous) previous.cancel();
 
@@ -225,13 +220,6 @@ if (
             animation.cancel();
             revealAnimations.delete(element);
           };
-        } else if (!entry.isIntersecting) {
-          const previous = revealAnimations.get(element);
-          if (previous) {
-            previous.cancel();
-            revealAnimations.delete(element);
-          }
-          hideForReveal(element);
         }
       });
     },
@@ -283,4 +271,149 @@ if (typeof narrowQuery.addEventListener === "function") {
   narrowQuery.addEventListener("change", syncCarousels);
 } else if (typeof narrowQuery.addListener === "function") {
   narrowQuery.addListener(syncCarousels);
+}
+
+// Новогодний снегопад: лёгкий canvas поверх страницы. На компьютере идёт
+// постоянно, на телефонах и планшетах — один раз: 18 секунд и плавное затухание.
+// Отключается, если пользователь попросил уменьшить движение.
+const snowCanvas = document.createElement("canvas");
+snowCanvas.className = "snowfall";
+snowCanvas.setAttribute("aria-hidden", "true");
+document.body.append(snowCanvas);
+const snowContext = snowCanvas.getContext ? snowCanvas.getContext("2d") : null;
+
+if (snowContext) {
+  const snowMaxFlakes = 140;
+  const snowSmallScreen = 800;
+  const snowSmallDuration = 18000;
+  const snowSmallFade = 3000;
+  let snowflakes = [];
+  let snowFrame = 0;
+  let snowLastTime = 0;
+  let snowWidth = 0;
+  let snowHeight = 0;
+  let snowElapsed = 0;
+  let snowSmallDone = false;
+
+  const isSmallSnow = () => window.innerWidth <= snowSmallScreen;
+  const isSnowActive = () =>
+    !reduceMotion.matches &&
+    document.visibilityState !== "hidden" &&
+    !(isSmallSnow() && snowSmallDone);
+
+  const createFlake = (randomY = false) => {
+    const depth = Math.pow(Math.random(), 0.85);
+    return {
+      x: Math.random() * snowWidth,
+      y: randomY ? Math.random() * snowHeight : -12,
+      radius: 0.9 + depth * 2.2 + Math.random() * 0.3,
+      depth,
+      speed: 0.3 + depth * 0.95 + Math.random() * 0.25,
+      drift: 0.18 + Math.random() * 0.42,
+      sway: 0.4 + Math.random() * 0.9,
+      phase: Math.random() * Math.PI * 2,
+      twinkle: 0.6 + Math.random() * 1.1,
+      alpha: 0.46 + depth * 0.36,
+      gold: Math.random() < 0.24
+    };
+  };
+
+  const resetSnowSize = () => {
+    const small = isSmallSnow();
+    const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2);
+    snowWidth = window.innerWidth;
+    snowHeight = window.innerHeight;
+    snowCanvas.width = Math.round(snowWidth * dpr);
+    snowCanvas.height = Math.round(snowHeight * dpr);
+    snowCanvas.style.width = `${snowWidth}px`;
+    snowCanvas.style.height = `${snowHeight}px`;
+    snowContext.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = small
+      ? Math.max(18, Math.min(46, Math.round((snowWidth * snowHeight) / 16000)))
+      : Math.max(30, Math.min(snowMaxFlakes, Math.round((snowWidth * snowHeight) / 12000)));
+    snowflakes = Array.from({ length: count }, () => createFlake(true)).sort((a, b) => a.depth - b.depth);
+  };
+
+  const drawSnow = (time) => {
+    snowFrame = 0;
+    if (!isSnowActive()) return;
+    const small = isSmallSnow();
+    const frameMs = snowLastTime ? Math.min(time - snowLastTime, 60) : 16.67;
+    const delta = frameMs / 16.67;
+    snowLastTime = time;
+
+    let fade = 1;
+    if (small) {
+      snowElapsed += frameMs;
+      if (snowElapsed >= snowSmallDuration) {
+        snowSmallDone = true;
+        snowContext.clearRect(0, 0, snowWidth, snowHeight);
+        snowCanvas.style.display = "none";
+        return;
+      }
+      if (snowElapsed > snowSmallDuration - snowSmallFade) {
+        fade = Math.max(0, (snowSmallDuration - snowElapsed) / snowSmallFade);
+      }
+    }
+    snowContext.clearRect(0, 0, snowWidth, snowHeight);
+
+    snowflakes.forEach((flake) => {
+      flake.y += flake.speed * delta;
+      flake.x += Math.sin(time * 0.00045 * flake.sway + flake.phase) * flake.drift * delta;
+      if (flake.y > snowHeight + 14) {
+        flake.y = -14;
+        flake.x = Math.random() * snowWidth;
+      }
+      if (flake.x < -14) flake.x = snowWidth + 14;
+      else if (flake.x > snowWidth + 14) flake.x = -14;
+
+      const alpha = flake.alpha * fade * (0.8 + Math.sin(time * 0.0012 * flake.twinkle + flake.phase) * 0.2);
+      const rgb = flake.gold ? "246, 217, 152" : "255, 250, 240";
+
+      if (!small && flake.radius > 1.75) {
+        snowContext.beginPath();
+        snowContext.arc(flake.x, flake.y, flake.radius * 2.15, 0, Math.PI * 2);
+        snowContext.fillStyle = `rgba(${rgb}, ${alpha * 0.16})`;
+        snowContext.fill();
+      }
+
+      snowContext.beginPath();
+      snowContext.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+      snowContext.fillStyle = `rgba(${rgb}, ${alpha})`;
+      snowContext.fill();
+    });
+
+    snowFrame = window.requestAnimationFrame(drawSnow);
+  };
+
+  const syncSnow = () => {
+    if (!isSnowActive()) {
+      if (snowFrame) window.cancelAnimationFrame(snowFrame);
+      snowFrame = 0;
+      snowLastTime = 0;
+      snowContext.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      snowCanvas.style.display = "none";
+      return;
+    }
+
+    snowCanvas.style.display = "block";
+    resetSnowSize();
+    if (!snowFrame) {
+      snowLastTime = 0;
+      snowFrame = window.requestAnimationFrame(drawSnow);
+    }
+  };
+
+  let snowResizeTimer = 0;
+  window.addEventListener("resize", () => {
+    window.clearTimeout(snowResizeTimer);
+    snowResizeTimer = window.setTimeout(syncSnow, 180);
+  });
+  document.addEventListener("visibilitychange", syncSnow);
+  if (typeof reduceMotion.addEventListener === "function") {
+    reduceMotion.addEventListener("change", syncSnow);
+  } else if (typeof reduceMotion.addListener === "function") {
+    reduceMotion.addListener(syncSnow);
+  }
+  syncSnow();
 }
